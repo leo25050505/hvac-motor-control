@@ -1,0 +1,1252 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>智慧恆溫空調冷卻系統 | HVAC-MCS-001</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Noto+Sans+TC:wght@300;400;700&family=Share+Tech+Mono&display=swap');
+
+  :root {
+    --primary: #00e5ff;
+    --secondary: #ff6b00;
+    --accent: #7fff00;
+    --bg: #020b14;
+    --panel: rgba(0, 20, 40, 0.85);
+    --border: rgba(0, 229, 255, 0.3);
+    --text: #cce8f0;
+    --glow: 0 0 20px rgba(0,229,255,0.5);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Noto Sans TC', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    overflow-x: hidden;
+  }
+
+  /* ── CANVAS BG ── */
+  #bg-canvas {
+    position: fixed; top: 0; left: 0;
+    width: 100%; height: 100%;
+    z-index: 0; pointer-events: none;
+  }
+
+  /* ── HEADER ── */
+  header {
+    position: relative; z-index: 10;
+    text-align: center;
+    padding: 60px 20px 40px;
+    border-bottom: 1px solid var(--border);
+    background: linear-gradient(180deg, rgba(0,229,255,0.05) 0%, transparent 100%);
+  }
+
+  .doc-id {
+    font-family: 'Share Tech Mono', monospace;
+    color: var(--primary);
+    font-size: 0.8rem;
+    letter-spacing: 4px;
+    margin-bottom: 12px;
+    opacity: 0.7;
+  }
+
+  header h1 {
+    font-family: 'Orbitron', monospace;
+    font-size: clamp(1.4rem, 4vw, 2.8rem);
+    font-weight: 900;
+    color: #fff;
+    text-shadow: var(--glow);
+    line-height: 1.2;
+    margin-bottom: 8px;
+  }
+
+  header h1 span { color: var(--primary); }
+
+  .sub-title {
+    font-family: 'Share Tech Mono', monospace;
+    color: var(--primary);
+    opacity: 0.7;
+    font-size: 0.9rem;
+    letter-spacing: 2px;
+  }
+
+  .header-meta {
+    display: flex; gap: 30px;
+    justify-content: center; flex-wrap: wrap;
+    margin-top: 20px;
+  }
+
+  .meta-chip {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.75rem;
+    color: var(--accent);
+    border: 1px solid rgba(127,255,0,0.3);
+    padding: 4px 14px; border-radius: 20px;
+    background: rgba(127,255,0,0.05);
+  }
+
+  /* ── NAV ── */
+  nav {
+    position: sticky; top: 0; z-index: 100;
+    background: rgba(2,11,20,0.95);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--border);
+    padding: 0 20px;
+    display: flex; gap: 4px; overflow-x: auto;
+  }
+
+  nav a {
+    font-family: 'Orbitron', monospace;
+    font-size: 0.7rem;
+    color: rgba(0,229,255,0.6);
+    text-decoration: none;
+    padding: 14px 16px;
+    border-bottom: 2px solid transparent;
+    white-space: nowrap;
+    transition: all 0.3s;
+    letter-spacing: 1px;
+  }
+
+  nav a:hover, nav a.active {
+    color: var(--primary);
+    border-bottom-color: var(--primary);
+    text-shadow: var(--glow);
+  }
+
+  /* ── MAIN ── */
+  main {
+    position: relative; z-index: 5;
+    max-width: 1200px; margin: 0 auto;
+    padding: 40px 20px 80px;
+  }
+
+  section {
+    margin-bottom: 60px;
+    opacity: 0; transform: translateY(30px);
+    animation: fadeUp 0.7s forwards;
+  }
+
+  section:nth-child(1) { animation-delay: 0.1s; }
+  section:nth-child(2) { animation-delay: 0.2s; }
+  section:nth-child(3) { animation-delay: 0.3s; }
+  section:nth-child(4) { animation-delay: 0.4s; }
+  section:nth-child(5) { animation-delay: 0.5s; }
+  section:nth-child(6) { animation-delay: 0.6s; }
+  section:nth-child(7) { animation-delay: 0.7s; }
+
+  @keyframes fadeUp {
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .section-header {
+    display: flex; align-items: center; gap: 16px;
+    margin-bottom: 28px;
+  }
+
+  .section-num {
+    font-family: 'Orbitron', monospace;
+    font-size: 2rem; font-weight: 900;
+    color: var(--primary);
+    opacity: 0.3; line-height: 1;
+  }
+
+  .section-header h2 {
+    font-family: 'Orbitron', monospace;
+    font-size: 1.1rem; font-weight: 700;
+    color: #fff; letter-spacing: 2px;
+    text-shadow: var(--glow);
+  }
+
+  .section-header::after {
+    content: '';
+    flex: 1; height: 1px;
+    background: linear-gradient(90deg, var(--primary) 0%, transparent 100%);
+    opacity: 0.4;
+  }
+
+  /* ── CARDS ── */
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 24px;
+    margin-bottom: 20px;
+    position: relative; overflow: hidden;
+    transition: border-color 0.3s, box-shadow 0.3s;
+  }
+
+  .card:hover {
+    border-color: var(--primary);
+    box-shadow: var(--glow);
+  }
+
+  .card::before {
+    content: '';
+    position: absolute; top: 0; left: 0;
+    width: 3px; height: 100%;
+    background: var(--primary);
+  }
+
+  .card h3 {
+    font-family: 'Orbitron', monospace;
+    font-size: 0.85rem; color: var(--primary);
+    letter-spacing: 2px; margin-bottom: 16px;
+  }
+
+  /* ── OVERVIEW GRID ── */
+  .overview-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 16px; margin-bottom: 24px;
+  }
+
+  .ov-item {
+    background: rgba(0,229,255,0.05);
+    border: 1px solid var(--border);
+    border-radius: 6px; padding: 18px;
+    text-align: center;
+    transition: all 0.3s;
+    cursor: default;
+  }
+
+  .ov-item:hover {
+    background: rgba(0,229,255,0.12);
+    transform: translateY(-4px);
+    box-shadow: 0 8px 30px rgba(0,229,255,0.2);
+  }
+
+  .ov-icon { font-size: 2rem; margin-bottom: 10px; }
+  .ov-label {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.7rem; color: var(--primary);
+    opacity: 0.7; letter-spacing: 1px;
+    margin-bottom: 4px;
+  }
+  .ov-value {
+    font-family: 'Orbitron', monospace;
+    font-size: 1rem; color: #fff;
+    font-weight: 700;
+  }
+
+  /* ── KPI TARGETS ── */
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 12px;
+  }
+
+  .kpi-card {
+    background: rgba(0,10,20,0.8);
+    border: 1px solid rgba(0,229,255,0.2);
+    border-radius: 8px; padding: 20px 16px;
+    text-align: center; position: relative;
+    overflow: hidden;
+  }
+
+  .kpi-card::after {
+    content: '';
+    position: absolute; bottom: 0; left: 0;
+    width: 100%; height: 3px;
+    background: linear-gradient(90deg, var(--primary), var(--accent));
+  }
+
+  .kpi-val {
+    font-family: 'Orbitron', monospace;
+    font-size: 1.4rem; font-weight: 900;
+    color: var(--accent);
+    text-shadow: 0 0 15px rgba(127,255,0,0.5);
+    display: block; margin-bottom: 6px;
+  }
+
+  .kpi-label {
+    font-size: 0.75rem; color: rgba(204,232,240,0.7);
+    font-family: 'Share Tech Mono', monospace;
+  }
+
+  /* ── TABLE ── */
+  .tbl-wrap { overflow-x: auto; border-radius: 6px; }
+
+  table {
+    width: 100%; border-collapse: collapse;
+    font-size: 0.85rem;
+  }
+
+  thead tr {
+    background: rgba(0,229,255,0.15);
+    border-bottom: 1px solid var(--primary);
+  }
+
+  th {
+    font-family: 'Share Tech Mono', monospace;
+    color: var(--primary); padding: 12px 14px;
+    text-align: left; font-size: 0.75rem;
+    letter-spacing: 1px; white-space: nowrap;
+  }
+
+  td {
+    padding: 11px 14px;
+    border-bottom: 1px solid rgba(0,229,255,0.1);
+    color: var(--text);
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.8rem;
+  }
+
+  tr:hover td { background: rgba(0,229,255,0.05); }
+
+  td .badge {
+    display: inline-block;
+    padding: 2px 10px; border-radius: 10px;
+    font-size: 0.7rem;
+  }
+
+  .vfd-badge { background: rgba(255,107,0,0.2); color: var(--secondary); border: 1px solid rgba(255,107,0,0.3); }
+  .fixed-badge { background: rgba(204,232,240,0.1); color: #aaa; border: 1px solid rgba(204,232,240,0.2); }
+
+  /* ── 3D SYSTEM DIAGRAM ── */
+  #diagram-canvas {
+    width: 100%; height: 480px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: rgba(0,5,15,0.9);
+    display: block; cursor: grab;
+  }
+  #diagram-canvas:active { cursor: grabbing; }
+
+  .canvas-hint {
+    text-align: center; margin-top: 10px;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.72rem; color: rgba(0,229,255,0.4);
+    letter-spacing: 1px;
+  }
+
+  /* ── PID CHART ── */
+  #pid-canvas {
+    width: 100%; height: 280px;
+    display: block;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+  }
+
+  /* ── ENERGY BAR ── */
+  .energy-bars { display: flex; flex-direction: column; gap: 14px; }
+
+  .ebar-row { display: grid; grid-template-columns: 140px 1fr 70px; gap: 14px; align-items: center; }
+  .ebar-label {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.78rem; color: var(--text);
+  }
+
+  .ebar-track {
+    background: rgba(255,255,255,0.06);
+    border-radius: 4px; height: 22px; overflow: hidden;
+    position: relative;
+  }
+
+  .ebar-fill-fixed {
+    height: 100%;
+    background: linear-gradient(90deg, rgba(204,232,240,0.4), rgba(204,232,240,0.15));
+    border-radius: 4px;
+    transition: width 1.2s ease;
+  }
+
+  .ebar-fill-vfd {
+    position: absolute; top: 0; left: 0; height: 100%;
+    background: linear-gradient(90deg, var(--primary), var(--accent));
+    border-radius: 4px;
+    transition: width 1.2s ease;
+    box-shadow: 0 0 10px rgba(0,229,255,0.4);
+  }
+
+  .ebar-pct {
+    font-family: 'Orbitron', monospace;
+    font-size: 0.85rem; color: var(--accent); text-align: right;
+  }
+
+  /* ── VFD PARAMS ── */
+  .param-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 10px;
+  }
+
+  .param-row {
+    display: flex; justify-content: space-between;
+    align-items: center;
+    background: rgba(0,229,255,0.04);
+    border: 1px solid rgba(0,229,255,0.1);
+    border-radius: 4px; padding: 10px 14px;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.78rem;
+    transition: all 0.25s;
+  }
+
+  .param-row:hover {
+    background: rgba(0,229,255,0.1);
+    border-color: var(--primary);
+  }
+
+  .param-code { color: var(--secondary); font-weight: bold; }
+  .param-desc { color: var(--text); flex: 1; padding: 0 10px; }
+  .param-val { color: var(--accent); text-align: right; }
+
+  /* ── PLC IO ── */
+  .io-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 10px;
+  }
+
+  .io-row {
+    display: flex; align-items: center; gap: 12px;
+    padding: 10px 14px;
+    background: rgba(0,10,20,0.7);
+    border: 1px solid rgba(0,229,255,0.12);
+    border-radius: 4px;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.78rem;
+    transition: all 0.25s;
+  }
+
+  .io-row:hover { border-color: rgba(0,229,255,0.4); }
+
+  .io-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--primary);
+    box-shadow: 0 0 6px var(--primary);
+    flex-shrink: 0;
+    animation: blink 2s ease-in-out infinite;
+  }
+
+  .io-dot.analog { background: var(--secondary); box-shadow: 0 0 6px var(--secondary); }
+
+  @keyframes blink {
+    0%,100% { opacity: 1; }
+    50% { opacity: 0.3; }
+  }
+
+  .io-pt { color: var(--primary); font-weight: bold; width: 42px; }
+  .io-name { color: #fff; flex: 1; }
+  .io-src { color: rgba(204,232,240,0.5); font-size: 0.7rem; }
+
+  /* ── CONCLUSION ── */
+  .conclusion-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 16px;
+  }
+
+  .concl-item {
+    background: rgba(0,229,255,0.04);
+    border: 1px solid var(--border);
+    border-radius: 8px; padding: 20px;
+    transition: all 0.3s;
+  }
+
+  .concl-item:hover {
+    background: rgba(0,229,255,0.1);
+    transform: translateY(-3px);
+  }
+
+  .concl-icon { font-size: 1.8rem; margin-bottom: 10px; }
+  .concl-item h4 {
+    font-family: 'Orbitron', monospace;
+    font-size: 0.78rem; color: var(--primary);
+    margin-bottom: 8px; letter-spacing: 1px;
+  }
+
+  .concl-item p { font-size: 0.83rem; line-height: 1.6; color: var(--text); }
+
+  /* ── FOOTER ── */
+  footer {
+    position: relative; z-index: 5;
+    text-align: center;
+    padding: 30px 20px;
+    border-top: 1px solid var(--border);
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.75rem;
+    color: rgba(0,229,255,0.4);
+    letter-spacing: 2px;
+  }
+
+  /* ── SCROLLBAR ── */
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: rgba(0,229,255,0.05); }
+  ::-webkit-scrollbar-thumb { background: rgba(0,229,255,0.3); border-radius: 3px; }
+</style>
+</head>
+<body>
+
+<canvas id="bg-canvas"></canvas>
+
+<header>
+  <div class="doc-id">HVAC-MCS-001 ｜ REV. 1.0 ｜ 2026-04-13</div>
+  <h1>智慧恆溫空調 <span>冷卻系統</span></h1>
+  <div class="sub-title">Smart HVAC Cooling System — Motor Control System Design</div>
+  <div class="header-meta">
+    <span class="meta-chip">PLC 核心控制</span>
+    <span class="meta-chip">VFD 變頻驅動</span>
+    <span class="meta-chip">PT100 感測</span>
+    <span class="meta-chip">PID 閉迴路</span>
+    <span class="meta-chip">4 台電機</span>
+  </div>
+</header>
+
+<nav id="main-nav">
+  <a href="#overview" class="active">系統概述</a>
+  <a href="#diagram">3D 架構圖</a>
+  <a href="#motors">電機選型</a>
+  <a href="#protection">保護裝置</a>
+  <a href="#vfd">變頻控制</a>
+  <a href="#plc">PLC 邏輯</a>
+  <a href="#energy">節能分析</a>
+  <a href="#conclusion">結論</a>
+</nav>
+
+<main>
+
+  <!-- S1 系統概述 -->
+  <section id="overview">
+    <div class="section-header">
+      <span class="section-num">01</span>
+      <h2>系統概述</h2>
+    </div>
+
+    <div class="overview-grid">
+      <div class="ov-item">
+        <div class="ov-icon">🏭</div>
+        <div class="ov-label">核心控制器</div>
+        <div class="ov-value">PLC</div>
+      </div>
+      <div class="ov-item">
+        <div class="ov-icon">⚡</div>
+        <div class="ov-label">供電</div>
+        <div class="ov-value">3φ 380V / 50Hz</div>
+      </div>
+      <div class="ov-item">
+        <div class="ov-icon">🔄</div>
+        <div class="ov-label">電機數量</div>
+        <div class="ov-value">4 台</div>
+      </div>
+      <div class="ov-item">
+        <div class="ov-icon">🌡️</div>
+        <div class="ov-label">感測器</div>
+        <div class="ov-value">PT100</div>
+      </div>
+      <div class="ov-item">
+        <div class="ov-icon">📺</div>
+        <div class="ov-label">人機介面</div>
+        <div class="ov-value">7" HMI</div>
+      </div>
+      <div class="ov-item">
+        <div class="ov-icon">📡</div>
+        <div class="ov-label">通訊協定</div>
+        <div class="ov-value">Modbus RTU</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>系統說明</h3>
+      <p style="line-height:1.8; font-size:0.9rem;">
+        本系統採用 PLC 為核心控制器，結合 VFD 變頻驅動技術、PT100 溫度感測器及 PID 閉迴路控制演算法，
+        實現對四台電機的智慧化調速與節能運行。系統可依據室內外溫度、設備負載與時段排程，
+        自動調整壓縮機轉速，達到最佳 COP（能效比）並降低能耗。
+      </p>
+    </div>
+
+    <div class="kpi-grid">
+      <div class="kpi-card">
+        <span class="kpi-val">±0.5°C</span>
+        <span class="kpi-label">室內溫控精度（穩態）</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-val">≥25%</span>
+        <span class="kpi-label">較定速系統節電</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-val">≥3.5</span>
+        <span class="kpi-label">系統 COP（額定工況）</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-val">≥98%</span>
+        <span class="kpi-label">系統可用率</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-val">&lt;500ms</span>
+        <span class="kpi-label">故障響應時間</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- S2 3D 架構圖 -->
+  <section id="diagram">
+    <div class="section-header">
+      <span class="section-num">02</span>
+      <h2>3D 系統架構圖</h2>
+    </div>
+    <canvas id="diagram-canvas"></canvas>
+    <p class="canvas-hint">🖱 拖曳旋轉 ｜ 滾輪縮放 ｜ 點擊節點查看資訊</p>
+    <div id="node-info" style="margin-top:12px; min-height:40px; padding:12px 16px; background:rgba(0,229,255,0.06); border:1px solid rgba(0,229,255,0.15); border-radius:6px; font-family:'Share Tech Mono',monospace; font-size:0.8rem; color:var(--primary); display:none;"></div>
+  </section>
+
+  <!-- S3 電機選型 -->
+  <section id="motors">
+    <div class="section-header">
+      <span class="section-num">03</span>
+      <h2>電機選型計算</h2>
+    </div>
+
+    <div class="card">
+      <h3>M1 壓縮機馬達 ─ 選型計算</h3>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:20px; font-family:'Share Tech Mono',monospace; font-size:0.82rem; line-height:2;">
+        <div>
+          <div style="color:var(--primary);">設計冷負荷：<span style="color:#fff;">Q = 60 kW</span></div>
+          <div style="color:var(--primary);">設計 COP：<span style="color:#fff;">3.5</span></div>
+          <div style="color:var(--primary);">壓縮機軸功率：</div>
+          <div style="padding-left:1em; color:var(--accent);">P_comp = 60 / 3.5 ≈ 17.1 kW</div>
+        </div>
+        <div>
+          <div style="color:var(--primary);">機械效率 η = <span style="color:#fff;">0.92</span></div>
+          <div style="color:var(--primary);">安全係數 = <span style="color:#fff;">1.15</span></div>
+          <div style="color:var(--primary);">馬達功率：</div>
+          <div style="padding-left:1em; color:var(--accent);">P_motor = 17.1 / 0.92 × 1.15 ≈ 21.4 kW</div>
+          <div style="padding-left:1em; color:var(--secondary);">→ 選用 22kW（VFD 餘裕）</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="tbl-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>編號</th><th>用途</th><th>功率(kW)</th><th>電流(A)</th>
+            <th>轉速(RPM)</th><th>驅動方式</th><th>保護等級</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong style="color:var(--primary);">M1</strong></td>
+            <td>壓縮機馬達</td><td>18.5</td><td>37.0</td><td>1460</td>
+            <td><span class="badge vfd-badge">VFD</span></td><td>IP54 / IE3</td>
+          </tr>
+          <tr>
+            <td><strong style="color:var(--primary);">M2</strong></td>
+            <td>冷卻水泵馬達</td><td>5.5</td><td>12.1</td><td>1450</td>
+            <td><span class="badge fixed-badge">定速</span></td><td>IP55 / IE3</td>
+          </tr>
+          <tr>
+            <td><strong style="color:var(--primary);">M3</strong></td>
+            <td>水塔風機馬達</td><td>3.7</td><td>8.6</td><td>960</td>
+            <td><span class="badge vfd-badge">VFD</span></td><td>IP55 / IE2</td>
+          </tr>
+          <tr>
+            <td><strong style="color:var(--primary);">M4</strong></td>
+            <td>送風機馬達</td><td>2.2</td><td>5.3</td><td>1200</td>
+            <td><span class="badge vfd-badge">VFD</span></td><td>IP54 / IE3</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- S4 保護裝置 -->
+  <section id="protection">
+    <div class="section-header">
+      <span class="section-num">04</span>
+      <h2>保護裝置選型</h2>
+    </div>
+
+    <div class="card" style="margin-bottom:20px;">
+      <h3>NFB 無熔絲斷路器</h3>
+      <div class="tbl-wrap">
+        <table>
+          <thead>
+            <tr><th>用途</th><th>In (A)</th><th>NFB 額定(A)</th><th>分斷能力</th><th>型號建議</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>主進線（全系統）</td><td>68.0</td><td>100</td><td>35kA</td><td>MCCB 3P 100A</td></tr>
+            <tr><td>M1 壓縮機</td><td>37.0</td><td>50</td><td>35kA</td><td>MCCB 3P 50A</td></tr>
+            <tr><td>M2 冷卻水泵</td><td>12.1</td><td>20</td><td>25kA</td><td>MCB 3P 20A</td></tr>
+            <tr><td>M3 水塔風機</td><td>8.6</td><td>15</td><td>25kA</td><td>MCB 3P 15A</td></tr>
+            <tr><td>M4 送風機</td><td>5.3</td><td>10</td><td>25kA</td><td>MCB 3P 10A</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>電磁接觸器（MC）選型</h3>
+      <div class="tbl-wrap">
+        <table>
+          <thead>
+            <tr><th>編號</th><th>用途</th><th>MC額定(A)</th><th>線圈電壓</th><th>輔助接點</th><th>備註</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>MC1</td><td>M1 壓縮機</td><td>40</td><td>220VAC</td><td>1a1b</td><td>VFD 輸出側</td></tr>
+            <tr><td>MC2</td><td>M2 冷卻水泵</td><td>18</td><td>220VAC</td><td>1a1b</td><td>直接起動</td></tr>
+            <tr><td>MC3</td><td>M3 水塔風機</td><td>12</td><td>220VAC</td><td>1a1b</td><td>VFD 輸出側</td></tr>
+            <tr><td>MC4</td><td>M4 送風機</td><td>9</td><td>220VAC</td><td>1a1b</td><td>VFD 輸出側</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- S5 VFD -->
+  <section id="vfd">
+    <div class="section-header">
+      <span class="section-num">05</span>
+      <h2>變頻器（VFD）控制設計</h2>
+    </div>
+    <div class="card" style="margin-bottom:20px;">
+      <h3>選型依據</h3>
+      <ul style="font-size:0.85rem; line-height:2.2; padding-left:1.5em; color:var(--text);">
+        <li>容量選型：電機額定功率 × 1.2 倍餘裕 → M1 選用 <span style="color:var(--accent);">22kW VFD</span></li>
+        <li>控制模式：<span style="color:var(--primary);">V/F 控制</span>（一般負載）/ <span style="color:var(--primary);">SVC 無感測向量控制</span>（高動態需求）</li>
+        <li>輸入電抗器：減少諧波電流，THDi ≤ 10%</li>
+        <li>輸出電抗器：電纜長度 &gt; 50m 時必裝，限制 dU/dt</li>
+        <li>制動電阻：壓縮機慣量大，需外接制動電阻（BR），防直流母線過電壓</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>主要參數設定</h3>
+      <div class="param-grid">
+        <div class="param-row"><span class="param-code">P0-00</span><span class="param-desc">控制模式</span><span class="param-val">1 (SVC)</span></div>
+        <div class="param-row"><span class="param-code">P0-02</span><span class="param-desc">主頻率指令來源</span><span class="param-val">2 (AI1)</span></div>
+        <div class="param-row"><span class="param-code">P0-03</span><span class="param-desc">運行指令來源</span><span class="param-val">1 (端子)</span></div>
+        <div class="param-row"><span class="param-code">P1-00</span><span class="param-desc">馬達額定功率</span><span class="param-val">18.5 kW</span></div>
+        <div class="param-row"><span class="param-code">P1-02</span><span class="param-desc">馬達額定電流</span><span class="param-val">37.0 A</span></div>
+        <div class="param-row"><span class="param-code">P1-04</span><span class="param-desc">馬達額定轉速</span><span class="param-val">1460 RPM</span></div>
+        <div class="param-row"><span class="param-code">P3-00</span><span class="param-desc">最高輸出頻率</span><span class="param-val">60 Hz</span></div>
+        <div class="param-row"><span class="param-code">P3-01</span><span class="param-desc">最低輸出頻率</span><span class="param-val">15 Hz</span></div>
+        <div class="param-row"><span class="param-code">P3-04</span><span class="param-desc">加速時間（軟起動）</span><span class="param-val">20 s</span></div>
+        <div class="param-row"><span class="param-code">P3-05</span><span class="param-desc">減速時間（液錘防止）</span><span class="param-val">30 s</span></div>
+        <div class="param-row"><span class="param-code">P6-00</span><span class="param-desc">過載保護電流</span><span class="param-val">110% × In</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- S6 PLC -->
+  <section id="plc">
+    <div class="section-header">
+      <span class="section-num">06</span>
+      <h2>PLC 控制邏輯設計</h2>
+    </div>
+
+    <div class="card" style="margin-bottom:20px;">
+      <h3>數位輸入（DI）</h3>
+      <div class="io-grid">
+        <div class="io-row"><div class="io-dot"></div><span class="io-pt">X0.0</span><span class="io-name">啟動按鈕</span><span class="io-src">操作面板</span></div>
+        <div class="io-row"><div class="io-dot"></div><span class="io-pt">X0.1</span><span class="io-name">停止按鈕</span><span class="io-src">操作面板</span></div>
+        <div class="io-row"><div class="io-dot" style="background:#f44;box-shadow:0 0 6px #f44;"></div><span class="io-pt">X0.2</span><span class="io-name">急停按鈕</span><span class="io-src">硬線連鎖</span></div>
+        <div class="io-row"><div class="io-dot"></div><span class="io-pt">X0.3</span><span class="io-name">M1 OLR 反饋</span><span class="io-src">OLR1 b接點</span></div>
+        <div class="io-row"><div class="io-dot"></div><span class="io-pt">X0.4</span><span class="io-name">M2 OLR 反饋</span><span class="io-src">OLR2 b接點</span></div>
+        <div class="io-row"><div class="io-dot" style="background:#fa0;box-shadow:0 0 6px #fa0;"></div><span class="io-pt">X0.5</span><span class="io-name">VFD1 故障</span><span class="io-src">VFD MB-MC</span></div>
+        <div class="io-row"><div class="io-dot" style="background:#fa0;box-shadow:0 0 6px #fa0;"></div><span class="io-pt">X0.6</span><span class="io-name">高壓保護</span><span class="io-src">壓力開關</span></div>
+        <div class="io-row"><div class="io-dot" style="background:#fa0;box-shadow:0 0 6px #fa0;"></div><span class="io-pt">X0.7</span><span class="io-name">低壓保護</span><span class="io-src">壓力開關</span></div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-bottom:20px;">
+      <h3>類比輸入（AI）</h3>
+      <div class="io-grid">
+        <div class="io-row"><div class="io-dot analog"></div><span class="io-pt">AI0</span><span class="io-name">室內溫度 PT100</span><span class="io-src">0~50°C / 4~20mA</span></div>
+        <div class="io-row"><div class="io-dot analog"></div><span class="io-pt">AI1</span><span class="io-name">室外溫度 PT100</span><span class="io-src">-20~60°C / 4~20mA</span></div>
+        <div class="io-row"><div class="io-dot analog"></div><span class="io-pt">AI2</span><span class="io-name">冷媒高壓</span><span class="io-src">0~30 bar / 4~20mA</span></div>
+        <div class="io-row"><div class="io-dot analog"></div><span class="io-pt">AI3</span><span class="io-name">冷媒低壓</span><span class="io-src">0~10 bar / 4~20mA</span></div>
+        <div class="io-row"><div class="io-dot analog"></div><span class="io-pt">AI4</span><span class="io-name">M1 電流 CT</span><span class="io-src">0~100A / 4~20mA</span></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>PID 溫控演算法</h3>
+      <div style="text-align:center; padding:16px 0; font-family:'Share Tech Mono',monospace;">
+        <div style="font-size:1.1rem; color:var(--accent); text-shadow:0 0 10px rgba(127,255,0,0.4); margin-bottom:20px;">
+          u(t) = K<sub>p</sub> · e(t) + K<sub>i</sub> · ∫e(t)dt + K<sub>d</sub> · de(t)/dt
+        </div>
+      </div>
+      <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:12px; margin-top:4px;">
+        <div class="kpi-card"><span class="kpi-val">2.5</span><span class="kpi-label">比例增益 Kp</span></div>
+        <div class="kpi-card"><span class="kpi-val">120 s</span><span class="kpi-label">積分時間 Ti</span></div>
+        <div class="kpi-card"><span class="kpi-val">15 s</span><span class="kpi-label">微分時間 Td</span></div>
+        <div class="kpi-card"><span class="kpi-val">1 s</span><span class="kpi-label">採樣週期</span></div>
+        <div class="kpi-card"><span class="kpi-val">15~60 Hz</span><span class="kpi-label">輸出限幅</span></div>
+      </div>
+      <canvas id="pid-canvas" style="margin-top:20px;"></canvas>
+    </div>
+  </section>
+
+  <!-- S7 節能分析 -->
+  <section id="energy">
+    <div class="section-header">
+      <span class="section-num">07</span>
+      <h2>節能分析</h2>
+    </div>
+
+    <div class="card" style="margin-bottom:20px;">
+      <h3>相似定律（Affinity Laws）</h3>
+      <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:16px; text-align:center; font-family:'Share Tech Mono',monospace; font-size:0.82rem;">
+        <div style="background:rgba(0,229,255,0.05); border:1px solid var(--border); border-radius:6px; padding:16px;">
+          <div style="color:var(--primary); font-size:1rem; margin-bottom:8px;">流量</div>
+          <div style="color:var(--accent);">Q₂/Q₁ = n₂/n₁</div>
+        </div>
+        <div style="background:rgba(0,229,255,0.05); border:1px solid var(--border); border-radius:6px; padding:16px;">
+          <div style="color:var(--primary); font-size:1rem; margin-bottom:8px;">揚程</div>
+          <div style="color:var(--accent);">H₂/H₁ = (n₂/n₁)²</div>
+        </div>
+        <div style="background:rgba(0,229,255,0.05); border:1px solid var(--border); border-radius:6px; padding:16px;">
+          <div style="color:var(--primary); font-size:1rem; margin-bottom:8px;">功率</div>
+          <div style="color:var(--accent);">P₂/P₁ = (n₂/n₁)³</div>
+        </div>
+      </div>
+      <p style="margin-top:14px; font-size:0.85rem; color:var(--text); line-height:1.8;">
+        轉速降低 20%，功率消耗可降低 <span style="color:var(--accent); font-weight:bold;">1 - 0.8³ = 48.8%</span>，節能效果顯著。
+      </p>
+    </div>
+
+    <div class="card">
+      <h3>節能效益比較（定速 vs 變頻）</h3>
+      <div class="energy-bars" id="energy-bars">
+        <div style="display:grid; grid-template-columns:140px 1fr 70px; gap:14px; margin-bottom:4px;">
+          <div style="font-family:'Share Tech Mono',monospace;font-size:0.7rem;color:rgba(0,229,255,0.5);">工況</div>
+          <div style="font-family:'Share Tech Mono',monospace;font-size:0.7rem;color:rgba(0,229,255,0.5);">功耗對比（相對最大值 28.9kW）</div>
+          <div style="font-family:'Share Tech Mono',monospace;font-size:0.7rem;color:rgba(0,229,255,0.5);text-align:right;">節省</div>
+        </div>
+        <!-- rows injected by JS -->
+      </div>
+    </div>
+  </section>
+
+  <!-- S8 結論 -->
+  <section id="conclusion">
+    <div class="section-header">
+      <span class="section-num">08</span>
+      <h2>結論與心得</h2>
+    </div>
+    <div class="conclusion-grid">
+      <div class="concl-item">
+        <div class="concl-icon">⚙️</div>
+        <h4>精確選型</h4>
+        <p>透過精確負載計算，選用 IE3 高效電機，符合節能法規要求。</p>
+      </div>
+      <div class="concl-item">
+        <div class="concl-icon">💡</div>
+        <h4>變頻節能</h4>
+        <p>採用 VFD 變頻驅動取代定速運行，年均節電效益約 28%。</p>
+      </div>
+      <div class="concl-item">
+        <div class="concl-icon">🌡️</div>
+        <h4>精準溫控</h4>
+        <p>PID 閉迴路控制使室內溫控精度達 ±0.5°C，兼顧舒適性與節能。</p>
+      </div>
+      <div class="concl-item">
+        <div class="concl-icon">🛡️</div>
+        <h4>多層保護</h4>
+        <p>NFB → VFD → MC → OLR 多層保護協調設計，確保系統安全可靠。</p>
+      </div>
+      <div class="concl-item">
+        <div class="concl-icon">🖥️</div>
+        <h4>HMI 介面</h4>
+        <p>7 吋觸控面板提供直觀操作介面，降低維護難度。</p>
+      </div>
+      <div class="concl-item">
+        <div class="concl-icon">🏗️</div>
+        <h4>延伸應用</h4>
+        <p>可延伸至工廠空壓機、冷凍庫、大型中央空調及製程冷卻水系統。</p>
+      </div>
+    </div>
+    <div style="margin-top:30px; background:rgba(0,229,255,0.04); border:1px solid var(--border); border-radius:8px; padding:24px; font-family:'Share Tech Mono',monospace; font-size:0.8rem;">
+      <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:12px; color:rgba(204,232,240,0.6);">
+        <span>設計者：___________________</span>
+        <span>審核者：___________________</span>
+        <span>日期：2026 / 04 / 13</span>
+        <span>版本：Rev. 1.0</span>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  HVAC-MCS-001 ｜ Smart HVAC Cooling System ─ Motor Control System Design ｜ Rev. 1.0 ｜ 2026
+</footer>
+
+<script>
+// ═══════════════════════════════
+// BG PARTICLE CANVAS
+// ═══════════════════════════════
+(function() {
+  const c = document.getElementById('bg-canvas');
+  const ctx = c.getContext('2d');
+  let W, H, pts = [];
+
+  function resize() {
+    W = c.width = window.innerWidth;
+    H = c.height = window.innerHeight;
+  }
+
+  function initPts() {
+    pts = Array.from({length: 70}, () => ({
+      x: Math.random()*W, y: Math.random()*H,
+      vx: (Math.random()-.5)*.4, vy: (Math.random()-.5)*.4,
+      r: Math.random()*1.5+.5
+    }));
+  }
+
+  function draw() {
+    ctx.clearRect(0,0,W,H);
+    pts.forEach(p => {
+      p.x += p.vx; p.y += p.vy;
+      if(p.x<0||p.x>W) p.vx*=-1;
+      if(p.y<0||p.y>H) p.vy*=-1;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r, 0, Math.PI*2);
+      ctx.fillStyle = 'rgba(0,229,255,0.35)';
+      ctx.fill();
+    });
+    for(let i=0;i<pts.length;i++) {
+      for(let j=i+1;j<pts.length;j++) {
+        const dx=pts[i].x-pts[j].x, dy=pts[i].y-pts[j].y;
+        const d=Math.sqrt(dx*dx+dy*dy);
+        if(d<120) {
+          ctx.beginPath();
+          ctx.moveTo(pts[i].x, pts[i].y);
+          ctx.lineTo(pts[j].x, pts[j].y);
+          ctx.strokeStyle = `rgba(0,229,255,${0.12*(1-d/120)})`;
+          ctx.lineWidth = .5;
+          ctx.stroke();
+        }
+      }
+    }
+    requestAnimationFrame(draw);
+  }
+
+  resize(); initPts(); draw();
+  window.addEventListener('resize', () => { resize(); initPts(); });
+})();
+
+// ═══════════════════════════════
+// NAV ACTIVE
+// ═══════════════════════════════
+const navLinks = document.querySelectorAll('nav a');
+const sections = document.querySelectorAll('main section');
+
+window.addEventListener('scroll', () => {
+  let cur = '';
+  sections.forEach(s => {
+    if(window.scrollY >= s.offsetTop - 120) cur = s.id;
+  });
+  navLinks.forEach(a => {
+    a.classList.toggle('active', a.getAttribute('href') === '#'+cur);
+  });
+});
+
+// ═══════════════════════════════
+// 3D SYSTEM DIAGRAM
+// ═══════════════════════════════
+(function() {
+  const canvas = document.getElementById('diagram-canvas');
+  const ctx = canvas.getContext('2d');
+  const info = document.getElementById('node-info');
+
+  canvas.width = canvas.offsetWidth;
+  canvas.height = canvas.offsetHeight;
+
+  const W = canvas.width, H = canvas.height;
+
+  const nodes = [
+    { id:'PWR',  label:'主電力\n3φ 380V', x:0, y:2.5, z:0,     color:'#ff6b00', r:22, detail:'三相 380V / 50Hz 供電，含 NFB 主進線 100A 保護' },
+    { id:'PLC',  label:'PLC\n控制器',    x:0, y:0,   z:0,     color:'#00e5ff', r:26, detail:'核心控制器，執行 PID 溫控演算法、保護連鎖邏輯與 Modbus RTU 通訊' },
+    { id:'HMI',  label:'HMI\n7" 觸控',  x:-2.5,y:0, z:0,     color:'#7fff00', r:18, detail:'7 吋觸控面板，Modbus RTU 通訊，提供直觀操作介面' },
+    { id:'VFD1', label:'VFD\n22kW',     x:2,  y:-.8, z:1.5,  color:'#ff6b00', r:20, detail:'M1 壓縮機變頻器，SVC 無感測向量控制，頻率 15~60Hz' },
+    { id:'VFD3', label:'VFD\n5.5kW',    x:2,  y:-.8, z:0,    color:'#ff9933', r:16, detail:'M3 水塔風機變頻器，V/F 控制' },
+    { id:'VFD4', label:'VFD\n3.7kW',    x:2,  y:-.8, z:-1.5, color:'#ffbb55', r:14, detail:'M4 送風機變頻器，V/F 控制' },
+    { id:'M1',   label:'M1\n壓縮機',    x:3.5,y:-1.8,z:1.5,  color:'#00ff88', r:20, detail:'18.5kW YE3 三相感應電動機，IE3，1460RPM，IP54' },
+    { id:'M2',   label:'M2\n冷卻水泵',  x:3.5,y:-1.8,z:.5,   color:'#00cc66', r:15, detail:'5.5kW 三相感應電動機，IE3，1450RPM，IP55，直接起動' },
+    { id:'M3',   label:'M3\n水塔風機',  x:3.5,y:-1.8,z:-.5,  color:'#00cc66', r:13, detail:'3.7kW 三相感應電動機，IE2，960RPM，IP55' },
+    { id:'M4',   label:'M4\n送風機',    x:3.5,y:-1.8,z:-1.5, color:'#00aa55', r:11, detail:'2.2kW 三相感應電動機，IE3，1200RPM，IP54' },
+    { id:'PT',   label:'PT100\n溫度',   x:-1.5,y:1.5,z:1,    color:'#bb88ff', r:14, detail:'PT100 溫度感測器 × 2，AI0 室內 0~50°C，AI1 室外 -20~60°C' },
+    { id:'PR',   label:'壓力\n感測',    x:-1.5,y:1.5,z:-1,   color:'#bb88ff', r:14, detail:'壓力變送器 × 2，AI2 冷媒高壓 0~30bar，AI3 低壓 0~10bar' },
+    { id:'CT',   label:'CT\n電流',      x:-1.5,y:1.5,z:0,    color:'#dd88ff', r:12, detail:'電流互感器 AI4，M1 電流監控 0~100A' },
+  ];
+
+  const edges = [
+    ['PWR','VFD1'],['PWR','VFD3'],['PWR','VFD4'],['PWR','M2'],
+    ['PLC','VFD1'],['PLC','VFD3'],['PLC','VFD4'],['PLC','M2'],
+    ['PLC','HMI'],
+    ['VFD1','M1'],['VFD3','M3'],['VFD4','M4'],
+    ['PLC','PT'],['PLC','PR'],['PLC','CT'],
+    ['PWR','PLC'],
+  ];
+
+  let rotX = 0.3, rotY = 0.5, dragging = false;
+  let lastX, lastY, scale = 1;
+
+  function project(x,y,z) {
+    // Rotate Y
+    const cx = x*Math.cos(rotY) + z*Math.sin(rotY);
+    const cz = -x*Math.sin(rotY) + z*Math.cos(rotY);
+    // Rotate X
+    const cy2 = y*Math.cos(rotX) - cz*Math.sin(rotX);
+    const cz2 = y*Math.sin(rotX) + cz*Math.cos(rotX);
+    const fov = 6;
+    const s = fov/(fov+cz2+3);
+    return {
+      sx: W/2 + cx*s*80*scale,
+      sy: H/2 + cy2*s*80*scale,
+      s, depth: cz2
+    };
+  }
+
+  function drawDiagram() {
+    ctx.clearRect(0,0,W,H);
+
+    // Sort by depth
+    const projected = nodes.map(n => ({...n, ...project(n.x, n.y, n.z)}));
+    projected.sort((a,b) => b.depth - a.depth);
+
+    // Edges
+    edges.forEach(([a,b]) => {
+      const na = nodes.find(n=>n.id===a);
+      const nb = nodes.find(n=>n.id===b);
+      const pa = project(na.x,na.y,na.z);
+      const pb = project(nb.x,nb.y,nb.z);
+      ctx.beginPath();
+      ctx.moveTo(pa.sx, pa.sy);
+      ctx.lineTo(pb.sx, pb.sy);
+      ctx.strokeStyle = 'rgba(0,229,255,0.2)';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+    });
+
+    // Nodes
+    projected.forEach(n => {
+      const r = n.r * n.s * scale;
+      // Shadow glow
+      ctx.save();
+      ctx.shadowColor = n.color;
+      ctx.shadowBlur = 15;
+      ctx.beginPath();
+      ctx.arc(n.sx, n.sy, r, 0, Math.PI*2);
+      ctx.fillStyle = n.color + '33';
+      ctx.fill();
+      ctx.strokeStyle = n.color;
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+      ctx.restore();
+
+      // Inner
+      ctx.beginPath();
+      ctx.arc(n.sx, n.sy, r*.6, 0, Math.PI*2);
+      ctx.fillStyle = n.color + '55';
+      ctx.fill();
+
+      // Label
+      const lines = n.label.split('\n');
+      ctx.fillStyle = '#fff';
+      ctx.font = `bold ${Math.max(9,11*n.s*scale)}px 'Share Tech Mono', monospace`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      lines.forEach((l,i) => {
+        const dy = (i - (lines.length-1)/2) * Math.max(10,13*n.s*scale);
+        ctx.fillText(l, n.sx, n.sy + dy);
+      });
+    });
+
+    requestAnimationFrame(drawDiagram);
+  }
+
+  // Mouse interactions
+  canvas.addEventListener('mousedown', e => { dragging=true; lastX=e.clientX; lastY=e.clientY; });
+  canvas.addEventListener('mousemove', e => {
+    if(!dragging) return;
+    rotY += (e.clientX-lastX)*0.008;
+    rotX += (e.clientY-lastY)*0.008;
+    lastX=e.clientX; lastY=e.clientY;
+  });
+  canvas.addEventListener('mouseup', () => dragging=false);
+  canvas.addEventListener('mouseleave', () => dragging=false);
+  canvas.addEventListener('wheel', e => {
+    e.preventDefault();
+    scale = Math.max(0.4, Math.min(2.5, scale - e.deltaY*0.001));
+  }, {passive:false});
+
+  canvas.addEventListener('click', e => {
+    const rect = canvas.getBoundingClientRect();
+    const mx = e.clientX-rect.left, my = e.clientY-rect.top;
+    let hit = null, minD = 9999;
+    nodes.forEach(n => {
+      const p = project(n.x,n.y,n.z);
+      const d = Math.hypot(mx-p.sx, my-p.sy);
+      if(d < n.r*p.s*scale*1.4 && d < minD) { minD=d; hit=n; }
+    });
+    if(hit) {
+      info.style.display='block';
+      info.innerHTML = `<strong style="color:var(--accent);">${hit.id}</strong>　${hit.detail}`;
+    } else {
+      info.style.display='none';
+    }
+  });
+
+  // Touch
+  let lastTouchDist=0;
+  canvas.addEventListener('touchstart', e=>{
+    if(e.touches.length===1){dragging=true;lastX=e.touches[0].clientX;lastY=e.touches[0].clientY;}
+    if(e.touches.length===2){lastTouchDist=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);}
+  },{passive:true});
+  canvas.addEventListener('touchmove', e=>{
+    if(e.touches.length===1&&dragging){
+      rotY+=(e.touches[0].clientX-lastX)*0.01;rotX+=(e.touches[0].clientY-lastY)*0.01;
+      lastX=e.touches[0].clientX;lastY=e.touches[0].clientY;
+    }
+    if(e.touches.length===2){
+      const d=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);
+      scale=Math.max(0.4,Math.min(2.5,scale*(d/lastTouchDist)));lastTouchDist=d;
+    }
+  },{passive:true});
+  canvas.addEventListener('touchend',()=>dragging=false);
+
+  drawDiagram();
+})();
+
+// ═══════════════════════════════
+// PID CHART
+// ═══════════════════════════════
+(function() {
+  const c = document.getElementById('pid-canvas');
+  c.width = c.offsetWidth; c.height = c.offsetHeight;
+  const ctx = c.getContext('2d');
+  const W=c.width, H=c.height;
+  const pad={l:50,r:20,t:20,b:30};
+  const iW=W-pad.l-pad.r, iH=H-pad.t-pad.b;
+
+  // Simulate PID response
+  const setpoint = 24; // °C
+  const Kp=2.5, Ti=120, Td=15, dt=1;
+  let temp=20, err=0, prevErr=0, integ=0, t=0;
+  const temps=[], freqs=[], times=[];
+
+  for(let i=0;i<300;i++){
+    err = setpoint - temp;
+    integ += err*dt;
+    const deriv=(err-prevErr)/dt;
+    let u = Kp*(err + dt/Ti*integ + Td/dt*deriv);
+    u = Math.max(15, Math.min(60, u+37));
+    temp += (u-37)*0.03 + (Math.random()-.5)*0.1;
+    prevErr=err;
+    temps.push(temp); freqs.push(u); times.push(i);
+  }
+
+  function scaleX(i){return pad.l+i/299*iW;}
+  function scaleY(v,min,max){return pad.t+iH-(v-min)/(max-min)*iH;}
+
+  ctx.fillStyle='rgba(0,10,20,0.6)';
+  ctx.fillRect(0,0,W,H);
+
+  // Grid
+  ctx.strokeStyle='rgba(0,229,255,0.08)';
+  ctx.lineWidth=1;
+  for(let i=0;i<=4;i++){
+    const y=pad.t+i*iH/4;
+    ctx.beginPath(); ctx.moveTo(pad.l,y); ctx.lineTo(W-pad.r,y); ctx.stroke();
+  }
+
+  // Setpoint line
+  const spY = scaleY(setpoint, 18, 28);
+  ctx.beginPath(); ctx.moveTo(pad.l,spY); ctx.lineTo(W-pad.r,spY);
+  ctx.strokeStyle='rgba(255,107,0,0.5)'; ctx.setLineDash([6,4]); ctx.lineWidth=1.5;
+  ctx.stroke(); ctx.setLineDash([]);
+  ctx.fillStyle='rgba(255,107,0,0.7)'; ctx.font='10px Share Tech Mono'; ctx.textAlign='left';
+  ctx.fillText('設定點 24°C', pad.l+4, spY-4);
+
+  // Temp curve
+  ctx.beginPath();
+  temps.forEach((v,i) => {
+    const x=scaleX(i), y=scaleY(v,18,28);
+    i===0?ctx.moveTo(x,y):ctx.lineTo(x,y);
+  });
+  ctx.strokeStyle='#00e5ff'; ctx.lineWidth=2;
+  ctx.shadowColor='#00e5ff'; ctx.shadowBlur=6;
+  ctx.stroke(); ctx.shadowBlur=0;
+
+  // Freq curve (secondary axis)
+  ctx.beginPath();
+  freqs.forEach((v,i) => {
+    const x=scaleX(i), y=scaleY(v,10,70);
+    i===0?ctx.moveTo(x,y):ctx.lineTo(x,y);
+  });
+  ctx.strokeStyle='#7fff00'; ctx.lineWidth=1.5; ctx.globalAlpha=0.6;
+  ctx.stroke(); ctx.globalAlpha=1;
+
+  // Axes
+  ctx.strokeStyle='rgba(0,229,255,0.3)'; ctx.lineWidth=1;
+  ctx.beginPath(); ctx.moveTo(pad.l,pad.t); ctx.lineTo(pad.l,H-pad.b); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(pad.l,H-pad.b); ctx.lineTo(W-pad.r,H-pad.b); ctx.stroke();
+
+  // Labels
+  ctx.fillStyle='rgba(0,229,255,0.6)'; ctx.font='10px Share Tech Mono'; ctx.textAlign='left';
+  ctx.fillText('°C', pad.l-28, pad.t+6);
+  ctx.fillStyle='rgba(127,255,0,0.6)'; ctx.textAlign='right';
+  ctx.fillText('Hz', W-pad.r+6, pad.t+6);
+
+  // Legend
+  ctx.fillStyle='#00e5ff'; ctx.fillRect(pad.l+8,pad.t+6,14,2);
+  ctx.fillStyle='rgba(0,229,255,0.8)'; ctx.font='10px Share Tech Mono'; ctx.textAlign='left';
+  ctx.fillText('室內溫度', pad.l+26, pad.t+11);
+  ctx.fillStyle='#7fff00'; ctx.fillRect(pad.l+105,pad.t+6,14,2);
+  ctx.fillStyle='rgba(127,255,0,0.8)';
+  ctx.fillText('VFD 頻率', pad.l+123, pad.t+11);
+  ctx.fillStyle='rgba(255,107,0,0.7)';
+  ctx.fillText('▪ 設定點', pad.l+210, pad.t+11);
+
+  // X axis ticks
+  ctx.fillStyle='rgba(204,232,240,0.4)'; ctx.textAlign='center';
+  [0,60,120,180,240,299].forEach(i=>{
+    ctx.fillText(i+'s', scaleX(i), H-pad.b+14);
+  });
+})();
+
+// ═══════════════════════════════
+// ENERGY BARS
+// ═══════════════════════════════
+(function() {
+  const data = [
+    { label:'設計日（100%）', fixed:28.9, vfd:27.2, pct:5.9 },
+    { label:'一般日（75%）',  fixed:28.9, vfd:17.8, pct:38.4 },
+    { label:'夜間（50%）',    fixed:28.9, vfd:9.6,  pct:66.8 },
+    { label:'年均節能',       fixed:28.9, vfd:20.8, pct:28 },
+  ];
+  const max = 28.9;
+  const container = document.getElementById('energy-bars');
+
+  data.forEach(d => {
+    const row = document.createElement('div');
+    row.className = 'ebar-row';
+    row.innerHTML = `
+      <div class="ebar-label">${d.label}</div>
+      <div class="ebar-track" style="position:relative;">
+        <div class="ebar-fill-fixed" style="width:${d.fixed/max*100}%;"></div>
+        <div class="ebar-fill-vfd" style="width:0%;" data-w="${d.vfd/max*100}"></div>
+      </div>
+      <div class="ebar-pct">−${d.pct}%</div>
+    `;
+    container.appendChild(row);
+  });
+
+  // Animate on scroll
+  const bars = container.querySelectorAll('.ebar-fill-vfd');
+  const obs = new IntersectionObserver(entries => {
+    entries.forEach(e => {
+      if(e.isIntersecting){
+        bars.forEach(b => b.style.width = b.dataset.w+'%');
+        obs.disconnect();
+      }
+    });
+  }, {threshold:.3});
+  obs.observe(container);
+})();
+</script>
+</body>
+</html>
